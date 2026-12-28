@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     name: Build SignBox from KSign source
-    runs-on: macos-15
+    runs-on: bitrise-runner-Sideloading-Mac
     timeout-minutes: 60
     steps:
       - name: Checkout SignBox patches
