@@ -20,6 +20,10 @@ unsafe fn read_string(ptr: *const c_char, default: &str) -> String {
     CStr::from_ptr(ptr).to_string_lossy().into_owned()
 }
 
+struct SbCallbackContext(*mut std::ffi::c_void);
+unsafe impl Send for SbCallbackContext {}
+unsafe impl Sync for SbCallbackContext {}
+
 pub type SbTwoFactorCallback = Option<extern "C" fn(
     ctx: *mut std::ffi::c_void,
     request_json: *const c_char,
@@ -109,13 +113,14 @@ pub unsafe extern "C" fn sb_apple_signin(
         *out_error = c_string("Apple ID and password are required.".into());
         return 1;
     }
+    let callback_ctx = SbCallbackContext(ctx);
     let result = catch_unwind(AssertUnwindSafe(|| {
         let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()
             .map_err(|e| e.to_string())?;
         rt.block_on(async {
             let (session, teams) = apple_session::open(
                 &id, &password, &anisette, Path::new(&storage), true,
-                move |params| std::future::ready(Ok(ask_two_factor(twofa_cb, ctx, params))),
+                move |params| std::future::ready(Ok(ask_two_factor(twofa_cb, callback_ctx.0, params))),
                 "SignBox Apple ID",
             ).await?;
             let team_list = teams.iter().map(|t| {
