@@ -124,7 +124,7 @@ pub unsafe extern "C" fn sb_apple_signin(
                 "SignBox Apple ID",
             ).await?;
             let team_list = teams.iter().map(|t| {
-                serde_json::json!({"teamId":t.team_id,"name":t.name})
+                serde_json::json!({"teamId":t.team_id.clone(),"name":t.name.clone()})
             }).collect::<Vec<_>>();
             drop(session);
             Ok::<String,String>(serde_json::json!({"appleID":id,"teams":team_list}).to_string())
