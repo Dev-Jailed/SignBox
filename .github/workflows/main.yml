@@ -1,0 +1,74 @@
+name: SignBox iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.swift"
+      - "**/*.plist"
+      - "**/*.entitlements"
+      - "**/*.xcodeproj/**"
+      - "**/*.xcworkspace/**"
+      - ".github/workflows/main.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signbox-ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Resolve packages
+        run: |
+          xcodebuild -resolvePackageDependencies -project Ksign.xcodeproj -scheme Ksign
+
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Ksign.xcodeproj \
+            -scheme Ksign \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/SignBoxBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Package IPA
+        run: |
+          APP="$RUNNER_TEMP/SignBoxBuild/Build/Products/Release-iphoneos/Ksign.app"
+          test -d "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/SignBox.app"
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/SignBox-unsigned.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/SignBox-unsigned.ipa"
+
+      - name: Upload IPA and build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SignBox-iOS-build
+          path: |
+            SignBox-unsigned.ipa
+            ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14
