@@ -5,11 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "**/*.swift"
-      - "**/*.plist"
-      - "**/*.entitlements"
-      - "**/*.xcodeproj/**"
-      - "**/*.xcworkspace/**"
+      - "signbox-patches/**"
       - ".github/workflows/main.yml"
 
 permissions:
@@ -21,29 +17,39 @@ concurrency:
 
 jobs:
   build:
-    name: Build unsigned iOS IPA
+    name: Build SignBox from KSign source
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - name: Checkout
+      - name: Checkout SignBox patches
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Select Xcode
+      - name: Checkout upstream KSign source
+        run: |
+          git clone --depth 1 https://github.com/Nyasami/Ksign.git "$RUNNER_TEMP/ksign"
+          test -f "$RUNNER_TEMP/ksign/Ksign.xcodeproj/project.pbxproj"
+          test -f "$GITHUB_WORKSPACE/signbox-patches/SettingsView.swift"
+
+      - name: Apply SignBox identity and settings
+        run: |
+          SRC="$RUNNER_TEMP/ksign"
+          cp "$GITHUB_WORKSPACE/signbox-patches/SettingsView.swift" "$SRC/Ksign/Views/Settings/SettingsView.swift"
+          /usr/bin/sed -i '' 's/INFOPLIST_KEY_CFBundleDisplayName = Ksign;/INFOPLIST_KEY_CFBundleDisplayName = SignBox;/g' "$SRC/Ksign.xcodeproj/project.pbxproj"
+          /usr/bin/sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]*;/PRODUCT_BUNDLE_IDENTIFIER = com.devjailed.signbox;/g' "$SRC/Ksign.xcodeproj/project.pbxproj"
+          grep -q 'INFOPLIST_KEY_CFBundleDisplayName = SignBox;' "$SRC/Ksign.xcodeproj/project.pbxproj"
+          grep -q 'PRODUCT_BUNDLE_IDENTIFIER = com.devjailed.signbox;' "$SRC/Ksign.xcodeproj/project.pbxproj"
+          echo "Applied SignBox SettingsView and app identity."
+
+      - name: Select Xcode and resolve packages
         run: |
           xcodebuild -version
-          xcodebuild -showsdks
-
-      - name: Resolve packages
-        run: |
-          xcodebuild -resolvePackageDependencies -project Ksign.xcodeproj -scheme Ksign
+          xcodebuild -resolvePackageDependencies -project "$RUNNER_TEMP/ksign/Ksign.xcodeproj" -scheme Ksign
 
       - name: Build app
         run: |
           set -o pipefail
           xcodebuild \
-            -project Ksign.xcodeproj \
+            -project "$RUNNER_TEMP/ksign/Ksign.xcodeproj" \
             -scheme Ksign \
             -configuration Release \
             -sdk iphoneos \
@@ -52,10 +58,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tee "$RUNNER_TEMP/xcodebuild.log"
 
-      - name: Package IPA
+      - name: Package unsigned IPA
         run: |
           APP="$RUNNER_TEMP/SignBoxBuild/Build/Products/Release-iphoneos/Ksign.app"
           test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SignBox' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.devjailed.signbox' "$APP/Info.plist"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/SignBox.app"
           cd "$RUNNER_TEMP/ipa"
