@@ -1,0 +1,4 @@
+SideInstaller-derived source files in this directory retain their upstream license and attribution requirements.
+Source: https://github.com/FrizzleM/SideInstaller
+The SignBox adaptation is modified; pairing, WireGuard, device transport and IPA installation are excluded.
+Review and comply with the upstream LICENSE.md and KSign GPL-3.0 before redistribution.
