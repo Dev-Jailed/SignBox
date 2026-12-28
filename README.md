@@ -1,21 +1,29 @@
 # SignBox
 
-Private iOS sideloading development project.
+Private development project based on the KSign iOS app. The original KSign interface and tab structure are retained.
 
-## Foundation status
+## Build pipeline
 
-- KSign is the base project; its original interface and tab structure are preserved.
-- The app display name is changed to **SignBox**.
-- Bundle identifier: `com.devjailed.signbox`.
-- SideInstaller is a reference for the Apple ID login flow only. No SideInstaller pairing or WireGuard features are in scope.
-- AltStore settings adaptation and the Apple login integration are not yet complete.
+GitHub Actions checks out the upstream KSign source, applies the maintained SignBox SettingsView patch and app identity, then builds an unsigned iOS IPA. The build artifact is available from the Actions run when the build succeeds.
 
-The current source foundation archive is being prepared separately for inspection. This repository currently contains the build workflow and this status file; it does not yet contain the complete KSign source tree, so the IPA workflow must not be treated as a successful app build.
+- Upstream source: https://github.com/Nyasami/Ksign
+- SignBox settings patch: `signbox-patches/SettingsView.swift`
+- App display name: `SignBox`
+- Bundle identifier: `com.devjailed.signbox`
 
-## Build
+## Settings adaptation
 
-The workflow is in `.github/workflows/main.yml`. It can build only after the KSign project and its required dependencies are present in the repository.
+The Settings tab keeps KSign's original navigation and working features. The maintained patch adds:
+- Export the selected signing certificate (`.p12`) through the iOS share sheet.
+- Clear temporary network and image cache data.
+- Keep the existing certificates, logs, appearance, app icon, signing options, installation, archive, directories, and reset functions.
+
+AltStore-only features that have no matching SignBox/KSign backend (such as Remote AltServer pairing, AltStore background refresh, and exploit-specific switches) are not shown as fake controls.
+
+## Apple account authentication
+
+Apple Login is **not yet integrated**. The SideInstaller authentication implementation is being evaluated as a separate Rust/Swift FFI component. No login success or account state is simulated.
 
 ## Licensing
 
-Keep upstream license notices and dependency attributions intact. Review the licenses of each component before any redistribution.
+This project retains upstream notices. Review the KSign GPL-3.0 and all third-party component licenses before redistribution or combining components. SideInstaller-derived authentication code has additional license and attribution requirements; its terms must be followed if that code is incorporated.
