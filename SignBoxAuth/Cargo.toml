@@ -9,7 +9,7 @@ name = "signbox_auth"
 crate-type = ["staticlib"]
 
 [dependencies]
-isideload = { git = "https://github.com/nab138/isideload.git", default-features = false, features = ["fs-storage"] }
+isideload = { git = "https://github.com/nab138/isideload.git", default-features = false, features = ["fs-storage", "install", "tokio-mt"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "fs", "sync", "time"] }
 rootcause = "0.12"
 serde = { version = "1", features = ["derive"] }
