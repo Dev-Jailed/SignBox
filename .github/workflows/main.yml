@@ -41,8 +41,10 @@ jobs:
           grep -q 'PRODUCT_BUNDLE_IDENTIFIER = com.devjailed.signbox;' "$SRC/Ksign.xcodeproj/project.pbxproj"
           echo "Applied SignBox SettingsView and app identity."
 
-      - name: Install Rust targets and compile Apple authentication core
+      - name: Install Rust and compile Apple authentication core
         run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          source "$HOME/.cargo/env"
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
           cargo build --manifest-path SignBoxAuth/Cargo.toml --release --target aarch64-apple-ios
           cargo build --manifest-path SignBoxAuth/Cargo.toml --release --target aarch64-apple-ios-sim
