@@ -11,7 +11,7 @@ crate-type = ["staticlib"]
 [dependencies]
 # SideInstaller's Apple-auth code targets the 0.2.22 API. Pin it instead of
 # tracking upstream main, whose API and rootcause version have since changed.
-isideload = { version = "=0.2.22", default-features = false, features = ["fs-storage"] }
+isideload = { version = "=0.2.22", default-features = false, features = ["fs-storage", "install"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "fs", "sync", "time"] }
 rootcause = "0.12"
 serde = { version = "1", features = ["derive"] }
